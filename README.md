@@ -26,7 +26,7 @@ Add the dependency to your module's `build.gradle.kts`:
 
 ```kotlin
 dependencies {
-    implementation("io.github.onatakduman:kserialport:1.1.3")
+    implementation("io.github.onatakduman:kserialport:1.1.12")
 }
 ```
 
@@ -207,6 +207,8 @@ lifecycleScope.launch {
 ```kotlin
 connection.close()
 ```
+
+`close()` returns immediately, can be called more than once and from any thread, and ends every active `readFlow` collection right away, even when the line is idle. If the device goes away (cable pulled, hang-up), `readFlow` throws `IOException` instead of completing silently.
 
 ## License
 

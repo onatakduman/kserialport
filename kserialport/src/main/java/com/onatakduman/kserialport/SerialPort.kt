@@ -56,6 +56,8 @@ class SerialPort(
         const val PARITY_ODD = 1
         const val PARITY_EVEN = 2
 
+        /** Not a usable speed: B0 means "hang up" on a tty. Rejected by [SerialPort]. */
+        @Deprecated("B0 hangs up the line instead of setting a speed; SerialPort rejects it.")
         const val BAUDRATE_0 = 0
         const val BAUDRATE_50 = 50
         const val BAUDRATE_75 = 75
@@ -89,7 +91,7 @@ class SerialPort(
         const val BAUDRATE_4000000 = 4000000
 
         private val VALID_BAUD_RATES = setOf(
-            BAUDRATE_0, BAUDRATE_50, BAUDRATE_75, BAUDRATE_110, BAUDRATE_134,
+            BAUDRATE_50, BAUDRATE_75, BAUDRATE_110, BAUDRATE_134,
             BAUDRATE_150, BAUDRATE_200, BAUDRATE_300, BAUDRATE_600, BAUDRATE_1200,
             BAUDRATE_1800, BAUDRATE_2400, BAUDRATE_4800, BAUDRATE_9600, BAUDRATE_19200,
             BAUDRATE_38400, BAUDRATE_57600, BAUDRATE_115200, BAUDRATE_230400, BAUDRATE_460800,
@@ -117,18 +119,25 @@ class SerialPort(
             )
         }
 
+        // open() throws IOException with the errno text, e.g.
+        // "Cannot open /dev/ttyS1: Permission denied (errno 13)".
         val fd = SerialPortJNI.open(path, 0)
             ?: throw IOException("Failed to open serial port: $path")
 
-        if (!SerialPortJNI.configure(fd, baudRate, dataBits, stopBits, parity)) {
+        try {
+            // configure() throws IOException with the reason (e.g. "tcsetattr()
+            // failed: Input/output error"); the false check is a fallback.
+            if (!SerialPortJNI.configure(fd, baudRate, dataBits, stopBits, parity)) {
+                throw IOException("Failed to configure serial port: baudRate=$baudRate, dataBits=$dataBits, stopBits=$stopBits, parity=$parity")
+            }
+            return SerialPortConnection(fd)
+        } catch (e: Exception) {
             try {
                 SerialPortJNI.close(fd)
-            } catch (_: Exception) {
+            } catch (_: Throwable) {
                 // Ignore close errors during cleanup
             }
-            throw IOException("Failed to configure serial port: baudRate=$baudRate, dataBits=$dataBits, stopBits=$stopBits, parity=$parity")
+            throw e
         }
-
-        return SerialPortConnection(fd)
     }
 }
