@@ -35,6 +35,15 @@ android {
             version = "3.22.1"
         }
     }
+    packaging {
+        jniLibs {
+            // Ship the .so files with their symbols. The consuming app strips
+            // them before packaging its APKs (no size cost for users), and with
+            // ndk.debugSymbolLevel set it uploads the symbols to Play, so
+            // native crashes and ANRs in libkserialport.so are symbolicated.
+            keepDebugSymbols += "**/libkserialport.so"
+        }
+    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
