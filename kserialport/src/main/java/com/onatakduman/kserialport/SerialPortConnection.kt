@@ -1,5 +1,6 @@
 package com.onatakduman.kserialport
 
+import android.os.Build
 import android.system.ErrnoException
 import android.system.Os
 import android.system.OsConstants
@@ -207,7 +208,11 @@ class SerialPortConnection(private val fd: FileDescriptor) : Closeable {
             events = OsConstants.POLLIN.toShort()
         }
 
+        // Os.fcntlInt is public only since API 30. Below that the flag is left
+        // out: calling it could throw a NoSuchMethodError, which is an Error
+        // and would escape while the port is being opened.
         private fun setCloseOnExec(descriptor: FileDescriptor) {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return
             try {
                 Os.fcntlInt(descriptor, OsConstants.F_SETFD, OsConstants.FD_CLOEXEC)
             } catch (_: ErrnoException) {
